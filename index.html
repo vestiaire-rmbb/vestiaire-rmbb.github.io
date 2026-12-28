@@ -664,6 +664,8 @@ button.pn-i { display: block; width: 100%; background: none; border: 0; padding:
 .pl-acts > .btn { width: auto; margin: 0; min-height: 48px; padding: 8px 10px; font-size: .9rem; line-height: 1.2; display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: inherit; }
 .pl-acts > .btn.primary { color: #fff; }
 @media (max-width: 640px) { .pl-acts { grid-template-columns: 1fr 1fr; } .pl-acts > .btn:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 44px; } }
+.pl-acts.pl-haut { flex: 1 1 232px; max-width: 420px; margin: 0; grid-template-columns: 1fr 1fr; } .pl-haut > .btn { min-height: 52px; padding: 6px 8px; font-size: .84rem; } .pl-haut > .btn:only-child { grid-column: 1 / -1; }
+.pl-acts.pl-bas { margin: 14px 0 76px; }
 .ab-r { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; } .ab-r input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--accent); }
 .cv-box { margin: 10px 0; padding: 12px; border-radius: 12px; background: var(--good-soft); border-left: 4px solid var(--good); } .cv-box > div { margin-top: 4px; }
 .cv-ban { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--good); border-radius: 12px; background: var(--surface); font: inherit; color: inherit; cursor: pointer; } .cv-ban > span { color: var(--muted); font-size: .9rem; }
@@ -8900,7 +8902,11 @@ const b = e.target.querySelector("[type=submit]"); b.disabled = true;
     const hours = (x) => x.t ? esc(x.t) + (x.e && x.k !== "match" ? "–" + esc(x.e) : "") : "";
     const pill = (x) => x.k === "match" ? `<span class="pill match${x.home ? "" : " away"}">${x.home ? "Domicile" : "Extérieur"}</span>` : "<span></span>";
     state.plOpen = true;
-    let h = head + `<div class="pl-me"><div><b>${esc(state.me.n)}</b><div class="sub" style="margin:0">${esc(team.name)}</div></div><span style="display:flex;flex-wrap:wrap;gap:8px">${state.role === "staff" ? `<button type="button" class="btn" id="pl-change" style="flex:none">Changer de prénom</button>` : state.notif && state.notif !== "on" && state.notif !== "non" ? `<button type="button" class="btn primary" data-notif style="flex:none">🔔 Activer les notifications</button>` : ""}</span></div>`;
+    // À côté du prénom : prise de rendez-vous et deuxième site des joueuses (suivi de la charge, du bien-être et du physique)
+    let haut = "";
+    if (peut("rdv") || state.role === "staff") haut += `<button type="button" class="btn" data-rdvnew>🩺 Rendez-vous Kiné ou Docteur</button>`;
+    if (peut("prepa") || state.role === "staff") haut += `<a class="btn" data-prepa href="https://www.nicorda-sc.fr" target="_blank" rel="noopener noreferrer">💪 Site Prépa physique ↗</a>`;
+    let h = head + `<div class="pl-me"><div><b>${esc(state.me.n)}</b><div class="sub" style="margin:0">${esc(team.name)}</div></div>${haut ? `<div class="pl-acts pl-haut">${haut}</div>` : ""}${state.role === "staff" ? `<button type="button" class="btn" id="pl-change" style="flex:none">Changer de prénom</button>` : ""}</div>`;
     const ctab = state.plTab === "contact", gtab = state.plTab === "plan", stab = state.plTab === "scout", dtab = state.plTab === "docs";
     if (ctab) return head + contactsView(open.contacts || []);
     if (gtab) return head + planView(open.plan || []);
@@ -8910,17 +8916,8 @@ const b = e.target.querySelector("[type=submit]"); b.disabled = true;
     if (dtab) return head + docsView(state.role === "joueuse" ? (state.docs[0] || {}).files || [] : open.docs || [], state.role === "staff" ? docReq() : open.dk || []);
     if (next) h += plNext(mine, today, hm);
     const df = calDiff(), moved = df && (df.fresh.length || df.gone.length);
-    if (moved) h += `<div class="note-box" style="margin-bottom:10px"><strong>Ton planning a changé depuis ton dernier ajout au calendrier.</strong> Refais l'ajout pour être à jour.</div>`;
+    if (moved) h += `<div class="note-box" style="margin-bottom:10px"><strong>Ton planning a changé depuis ton dernier ajout au calendrier.</strong> Refais l'ajout pour être à jour.<div class="actions" style="margin-top:8px"><button type="button" class="btn primary" data-pcal>📅 Mettre à jour mon calendrier</button></div></div>`;
     h += infoBanner();
-    // Boutons de la joueuse regroupés : deux par ligne sur téléphone, tous sur une ligne sur grand écran
-    h += `<div class="pl-acts">`;
-    h += `<button type="button" class="btn${moved || !calSaved() ? " primary" : ""}" data-pcal>📅 ${moved ? "Mettre à jour mon calendrier" : "Ajouter à mon calendrier"}</button>`;
-    h += `<button type="button" class="btn" data-ppdf>⬇ Mon planning en PDF</button>`;
-    if (peut("rdv") || state.role === "staff") h += `<button type="button" class="btn" data-rdvnew>🩺 Rendez-vous Kiné ou Docteur</button>`;
-    // Deuxième site des joueuses : suivi de la charge, du bien-être et du physique
-    if (peut("prepa") || state.role === "staff") h += `<a class="btn" data-prepa href="https://www.nicorda-sc.fr" target="_blank" rel="noopener noreferrer">💪 Site Prépa physique ↗</a>`;
-    h += `</div>`;
-    if (ok_("absp")) h += `<div class="sub" style="margin:-4px 0 10px">🙋 Absente ou en retard ? Touche l'entraînement concerné dans ton planning.</div>`;
     h += abspMine();
     if (ok_("convoc")) h += cvBanner();
     if (ok_("obj")) h += objMine();
@@ -8938,6 +8935,11 @@ const b = e.target.querySelector("[type=submit]"); b.disabled = true;
         ${trips.map((x) => `<div class="wk-s"><span class="t">🚌 Départ pour ${esc(x.opp)}</span><span></span><span class="m"><span class="tm">${esc(x.trip.t)}</span>${fmtMin(x.trip.min)} de route</span></div>`).join("")}
         ${items.map((x) => `<${tap(x) ? `button type="button" data-places="${esc(x.id)}"` : can(x) ? `button type="button" data-abslot="${esc(x.id)}"` : "div"} class="wk-s${x.k === "match" ? " match" : ""}"${x.k === "mig" ? ` style="background:rgba(194,24,91,.10);border-left:4px solid #c2185b"` : ""}><span class="t"${x.k === "mig" ? ' style="color:#c2185b"' : ""}>${ic[x.k] || ""}${esc(x.l)}</span>${pill(x)}<span class="m">${hours(x) ? `<span class="tm">${hours(x)}</span>` : ""}${esc([x.p, x.r].filter(Boolean).join(" · "))}${x.trip ? `<br>🚌 Départ ${x.trip.d === x.d ? "" : esc(fmtDay(x.trip.d)) + " "}à ${esc(x.trip.t)} (${fmtMin(x.trip.min)} de route)` : ""}</span>${x.av ? `<span class="m" style="grid-column:1/-1"><b>Avec :</b> ${esc(x.av)}</span>` : ""}${x.k === "ent" ? "" : abspTag(x) || (can(x) ? `<span class="plc-tap">🙋 <span>Absence ou retard ? Préviens le staff</span></span>` : "")}${x.no ? `<span class="m" style="white-space:pre-wrap;grid-column:1/-1"><b>Consignes :</b> ${esc(x.no)}</span>` : ""}${tap(x) ? (plcOn() && x.d >= today ? plcHint(x.id) : `<span class="plc-tap"><span>Touche le match pour le scouting</span></span>`) : ""}</${tap(x) || can(x) ? "button" : "div"}>${x.k === "match" ? rtBtn(x) + jobCards(x, "joueuse") : ""}`).join("") || (trips.length ? "" : planned ? `<div class="wk-empty">Repos</div>` : `<div class="sub" style="margin:6px 0 2px">Planning à venir</div>`)}${med.map((x) => `<button class="wk-s" data-rdvmine="${esc(x.id)}"><span class="t"${x.st === "del" || x.st === "delask" ? ' style="text-decoration:line-through"' : ""}>${RDV_T[x.ty][1]}${esc(x.l)}</span>${rdvPill(x)}<span class="m"><span class="tm">${hours(x)}</span>${esc(x.p || "")}</span></button>`).join("")}</div>`;
     }
+    h += `</div>`;
+    // Sous le planning : le garder dans son téléphone
+    h += `<div class="pl-acts pl-bas">`;
+    h += `<button type="button" class="btn${moved || !calSaved() ? " primary" : ""}" data-pcal>📅 ${moved ? "Mettre à jour mon calendrier" : "Ajouter à mon calendrier"}</button>`;
+    h += `<button type="button" class="btn" data-ppdf>⬇ Mon planning en PDF</button>`;
     return h + `</div>`;
   }
   // En-tête selon l'espace ; renvoie true si la page Joueuses (ou l'écran d'accès) a pris la main
