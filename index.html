@@ -703,7 +703,7 @@ button.pn-i { display: block; width: 100%; background: none; border: 0; padding:
       <button role="tab" id="tab-tasks" aria-selected="false" data-rub="taches">Tâches</button>
       <button role="tab" id="rub-sport" aria-selected="false" data-rub="sport">Organisation sportive</button>
       <button role="tab" id="rub-entrainement" aria-selected="false" data-rub="entrainement">Entraînement</button>
-      <button role="tab" id="rub-medical" aria-selected="false" data-rub="medical">Médical</button>
+      <button role="tab" hidden id="rub-medical" aria-selected="false" data-rub="medical">Médical</button>
     </div>
     <div class="tabs ptabs" id="ptabs" role="tablist" aria-label="Rubriques" hidden>
       <button role="tab" type="button" data-pltab="planning">Planning</button>
@@ -3219,7 +3219,7 @@ GUIDES.tactique = {
     medical: [["medical", "Médical"]],
   };
   // Vrai si la personne connectée a accès à cette partie ; la base refuse aussi les données correspondantes
-  const peut = (k) => window.RMBB.me.adm || !(window.RMBB.me.no || []).includes(k);
+  const MEDICAL = false, peut = (k) => (k !== "medical" || MEDICAL) && (window.RMBB.me.adm || !(window.RMBB.me.no || []).includes(k));
   for (const r in RUBRIQUES) if (r !== "reglages") RUBRIQUES[r] = RUBRIQUES[r].filter(([v]) => peut(v));
   const rubOf = (view) => Object.keys(RUBRIQUES).find((r) => RUBRIQUES[r].some(([v]) => v === view));
   const state = { teams: [], sessions: [], drills: [], view: "planning", lastPage: {}, filter: "all", libCat: "all", libQ: "", ready: false, failed: false, mode: "db", role: "", space: "", share: [], codes: [], rdv: [], places: [], tasks: [], dispo: [], absp: [], convoc: [], obj: [], medic: [], medP: null, infos: [], seasons: [], plans: [], docs: [], tels: [], notif: "", chg: [], docShown: [], noShare: false, scDir: "", scLeg: "", scErr: null, theory: [], thRev: 0, home: false, homeErr: "", unlocked: true, asPlayer: false, taskF: "all", sure: {}, who: window.RMBB.me.role === "staff" ? window.RMBB.me.n : "", open: null, me: undefined };
@@ -7261,13 +7261,13 @@ ${text ? "\nTexte du PDF :\n" + text.slice(0, 60000) : ""}`;
   }
   // Accès : qui voit quelle partie. « no » = parties refusées ; l'administrateur voit toujours tout.
   const DROITS = {
-    staff: [["Planning", [["planning", "Planning"], ["prev", "Présences prévues (pré-entraînement)"], ["rdv", "Rendez-vous Kiné / Docteur des joueuses"], ["convoc", "Convocations de match"], ["infos", "Informations importantes"]]], ["Équipes", [["teams", "Joueuses"], ["dispo", "Disponibilités (blessures)"], ["obj", "Objectifs individuels"], ["bilan", "Bilans"], ["tels", "Téléphones et e-mails des joueuses"], ["docs", "Documents des joueuses"], ["contacts", "Contacts"], ["mig", "MIG"], ["places", "Places"]]], ["Médical", [["medical", "Espace médical (antécédents, risques, rapports)"]]], ["Tâches", [["tasks", "Tâches"]]], ["Organisation sportive", [["projet", "Notre philosophie"], ["plans", "Scouting"]]], ["Entraînement", [["library", "Exercices"], ["technique", "Théorie technique"], ["tactique", "Théorie tactique"]]], ["Messagerie", [["msg", "Messagerie"]]]],
+    staff: [["Planning", [["planning", "Planning"], ["prev", "Présences prévues (pré-entraînement)"], ["rdv", "Rendez-vous Kiné / Docteur des joueuses"], ["convoc", "Convocations de match"], ["infos", "Informations importantes"]]], ["Équipes", [["teams", "Joueuses"], ["dispo", "Disponibilités (blessures)"], ["obj", "Objectifs individuels"], ["bilan", "Bilans"], ["tels", "Téléphones et e-mails des joueuses"], ["docs", "Documents des joueuses"], ["contacts", "Contacts"], ["mig", "MIG"], ["places", "Places"]]], ...(MEDICAL ? [["Médical", [["medical", "Espace médical (antécédents, risques, rapports)"]]]] : []), ["Tâches", [["tasks", "Tâches"]]], ["Organisation sportive", [["projet", "Notre philosophie"], ["plans", "Scouting"]]], ["Entraînement", [["library", "Exercices"], ["technique", "Théorie technique"], ["tactique", "Théorie tactique"]]], ["Messagerie", [["msg", "Messagerie"]]]],
     joueuse: [["Organisation sportive", [["projet", "Notre philosophie"], ["plans", "Scouting"]]], ["Espace joueuses", [["contacts", "Contacts"], ["docs", "Documents"], ["places", "Places de match"], ["rdv", "Rendez-vous Kiné / Docteur"], ["absp", "Prévenir d'une absence"], ["convoc", "Convocations"], ["obj", "Mes objectifs"], ["infos", "Informations importantes"], ["prepa", "Site Prépa physique"]]], ["Messagerie", [["msg", "Messagerie"]]]],
   };
   const droitsTous = (r) => DROITS[r].flatMap(([, l]) => l.map(([k]) => k));
   // Réglage prêt à l’emploi pour le staff médical (« medical » retiré : espace réservé à l’administrateur pour l’instant)
   const MED_OK = ["planning", "prev", "rdv", "teams", "dispo", "docs", "tels", "contacts", "infos", "msg", "tasks"];
-  const medNo = () => droitsTous("staff").filter((k) => !MED_OK.includes(k));
+  const medNo = () => ["medical", ...droitsTous("staff").filter((k) => k !== "medical" && !MED_OK.includes(k))];
   const droitsMot = (r, no) => { const n = (no || []).filter((k) => droitsTous(r).includes(k)).length, t = droitsTous(r).length; return !n ? "Accès à tout" : n === t ? "Aucun accès" : `${t - n} parties sur ${t}`; };
   async function droitsSheet() {
     if (!canManage()) return; const H = window.RMBB;
@@ -7292,7 +7292,7 @@ ${text ? "\nTexte du PDF :\n" + text.slice(0, 60000) : ""}`;
     $("#sheet").onchange = (e) => { const m = e.target.closest("[data-dp]"); if (m) document.querySelectorAll(`[data-in="${m.dataset.dp}"]`).forEach((i) => { i.checked = m.checked; }); maj(); }; maj();
     if ($("#df-med")) $("#df-med").onclick = () => { document.querySelectorAll("[data-dk]").forEach((i) => { i.checked = MED_OK.includes(i.dataset.dk); }); maj(); };
     $("#df-all").onclick = () => tout(true); $("#df-none").onclick = () => tout(false); $("#df-no").onclick = droitsSheet;
-    $("#sheet").onsubmit = async (e) => { e.preventDefault(); const b = e.target.querySelector("[type=submit]"); b.disabled = true; try { await window.RMBB.droits(p ? p.uid : null, r, [...document.querySelectorAll("[data-dk]")].filter((i) => !i.checked).map((i) => i.dataset.dk)); toast("Accès enregistrés"); droitsSheet(); } catch { b.disabled = false; saveError($("#df-e")); } };
+    $("#sheet").onsubmit = async (e) => { e.preventDefault(); const b = e.target.querySelector("[type=submit]"); b.disabled = true; try { await window.RMBB.droits(p ? p.uid : null, r, [...document.querySelectorAll("[data-dk]")].filter((i) => !i.checked).map((i) => i.dataset.dk).concat(r === "staff" && !MEDICAL ? ["medical"] : [])); toast("Accès enregistrés"); droitsSheet(); } catch { b.disabled = false; saveError($("#df-e")); } };
   }
   async function codesSheet(fresh) {
     if (!canManage()) return; const H = window.RMBB;
@@ -7310,7 +7310,7 @@ ${text ? "\nTexte du PDF :\n" + text.slice(0, 60000) : ""}`;
       <div class="error" id="c-err" hidden></div>
       <div class="field"><span class="lbl">Staff</span>${staff.map((p) => row(p, p.n)).join("")}${names.map((n) => row(null, n)).join("")}
         <form id="c-add" class="actions" style="margin-top:10px"><input id="c-name" type="text" autocomplete="off" aria-label="Prénom et nom" placeholder="Prénom et nom" style="flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"><button class="btn" style="flex:none">+ Ajouter</button></form></div>
-      <div class="field"><span class="lbl">🩺 Staff médical</span><div class="sub" style="margin:0 0 4px">Personnes du pôle médical de tes contacts. Leur compte n’ouvre que ce qui leur sert : planning, présences prévues, espace médical, disponibilités, rendez-vous Kiné / Docteur, joueuses, documents, contacts, informations et messagerie. Tu peux l’ajuster avec 🔐 Accès.</div>${med.map((n) => `<div class="code-row"><b>🩺 ${esc(n)}</b><span class="sub" style="margin:0">Pas de compte</span><div class="acts"><button type="button" class="btn primary" data-new="${esc(n)}" data-med="1">Créer le compte</button></div></div>`).join("") || `<div class="sub" style="margin:0">${contacts().some((c) => c.sec === "med") ? "Les personnes du pôle médical sont dans la liste Staff ci-dessus (🩺). « Créer le compte » leur donne directement le réglage médical." : "Aucune personne du pôle médical dans tes contacts. Ajoute-les dans Équipes → Contacts, pôle « Médical »."}</div>`}</div>
+      <div class="field"><span class="lbl">🩺 Staff médical</span><div class="sub" style="margin:0 0 4px">Personnes du pôle médical de tes contacts. Leur compte n’ouvre que ce qui leur sert : planning, présences prévues, disponibilités, rendez-vous Kiné / Docteur, joueuses, documents, contacts, informations et messagerie. Tu peux l’ajuster avec 🔐 Accès.</div>${med.map((n) => `<div class="code-row"><b>🩺 ${esc(n)}</b><span class="sub" style="margin:0">Pas de compte</span><div class="acts"><button type="button" class="btn primary" data-new="${esc(n)}" data-med="1">Créer le compte</button></div></div>`).join("") || `<div class="sub" style="margin:0">${contacts().some((c) => c.sec === "med") ? "Les personnes du pôle médical sont dans la liste Staff ci-dessus (🩺). « Créer le compte » leur donne directement le réglage médical." : "Aucune personne du pôle médical dans tes contacts. Ajoute-les dans Équipes → Contacts, pôle « Médical »."}</div>`}</div>
       <div class="field"><span class="lbl">Joueuses</span><div data-pl>${pl.map((x) => row(x.p, x.n)).join("") || `<div class="sub">Aucune joueuse dans l'effectif.</div>`}</div></div>
       ${lost.length ? `<div class="field"><span class="lbl">Comptes sans joueuse</span><div class="sub" style="margin:0">La joueuse a quitté l'effectif ou son nom a changé.</div>${lost.map((p) => row(p, p.n)).join("")}</div>` : ""}
       <div class="field"><span class="lbl">Reprise des données</span><div class="sub" style="margin:0">Choisis le fichier .zip créé avec « 💾 Sauvegarde ». Les données du même nom seront remplacées.</div><button type="button" class="btn" id="c-imp">Importer une sauvegarde</button><div class="sub" id="c-st" style="margin:0" aria-live="polite"></div></div>
