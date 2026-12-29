@@ -140,7 +140,10 @@
   const langues = () => `<div class="lang" role="group" aria-label="Langue / Language"><button type="button" data-l="fr" lang="fr" aria-pressed="${!EN}">Français</button><button type="button" data-l="en" lang="en" aria-pressed="${EN}">English</button></div>`;
   const choixLangue = (d, suite) => d.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { EN = b.dataset.l === "en"; try { localStorage.setItem("carnet:langue", EN ? "en" : "fr"); } catch {} suite(); }));
   const raison = (e) => { const mn = Math.max(1, Math.ceil((e.attente || 60) / 60)); return e.status === 429 ? L(`Trop d'essais. Réessaie dans ${mn} min.`, `Too many attempts. Try again in ${mn} min.`) : e.status === 400 ? L("Identifiant ou code incorrect.", "Wrong user name or code.") : L("Connexion impossible. Vérifie ton réseau.", "Unable to connect. Check your network."); };
-  async function entrer(id, code) { try { await brancher(await entree({ action: "entrer", id, code })); } catch (e) { return e && e.status !== undefined ? e : { status: 0 }; } const { data } = await sb.auth.getSession(); ouvert(data.session ? data.session.user.id : ""); start(); return null; }
+  // Les codes sont en chiffres ; les tout premiers contenaient des lettres : ce lien rend le clavier complet le temps d'en changer
+  const ancien = () => `<button type="button" class="btn" data-lettres style="border:0;background:transparent;font-weight:500;font-size:.88rem;padding:6px 0;min-height:44px;text-transform:none;letter-spacing:0;text-align:left;justify-content:flex-start">${L("Mon code contient des lettres", "My code contains letters")}</button>`;
+  const lettres = (d) => { const b = d.querySelector("[data-lettres]"); b.onclick = () => { const i = d.querySelector("#lg-p"); i.blur(); i.setAttribute("inputmode", "text"); b.remove(); i.focus(); }; };
+  async function entrer(id, code) { R.codeLettres = /[^0-9]/.test(code); try { await brancher(await entree({ action: "entrer", id, code })); } catch (e) { return e && e.status !== undefined ? e : { status: 0 }; } const { data } = await sb.auth.getSession(); ouvert(data.session ? data.session.user.id : ""); start(); return null; }
   // Page d'accueil : choix de l'espace, puis identification. Le compte décide de ce qu'on voit, pas le bouton touché.
   let esp = "";
   const titre = () => esp === "joueuses" ? L("Espace joueuses", "Player space") : L("Espace staff", "Staff space");
@@ -158,14 +161,14 @@
     document.getElementById("login")?.remove(); const d = document.createElement("div"); d.className = "lock"; d.id = "login";
     d.innerHTML = `<form class="code-box login"><img src="${esc(window.RMBB_LOGO || "")}" alt="Logo du club" width="130" height="130"><h2>${titre()}</h2>
       <button type="button" class="btn primary" id="lg-moi">${esc(m.n)}</button>
-      <div id="lg-code" hidden style="width:100%"><input type="text" autocomplete="username" value="${esc(m.login)}" hidden><div class="field"><label for="lg-p">${L("Code", "Code")}</label><input id="lg-p" type="password" autocomplete="current-password"></div></div>
+      <div id="lg-code" hidden style="width:100%"><input type="text" autocomplete="username" value="${esc(m.login)}" hidden><div class="field"><label for="lg-p">${L("Code", "Code")}</label><input id="lg-p" type="password" inputmode="numeric" autocomplete="current-password">${ancien()}</div></div>
       <div class="error" hidden role="alert"></div><button class="btn primary" id="lg-go" hidden>${L("Entrer", "Sign in")}</button>
       <button type="button" class="btn" id="lg-autre" style="width:100%;justify-content:center">${L("Autre personne", "Someone else")}</button>
       <button type="button" class="btn" id="lg-ret" style="width:100%;justify-content:center">${L("← Accueil", "← Home")}</button>
       ${langues()}
       <button type="button" class="btn" id="lg-oubli" style="border:0;background:transparent;font-weight:500">${L("Oublier mon nom sur cet appareil", "Forget my name on this device")}</button></form>`;
     document.body.appendChild(d); document.documentElement.lang = EN ? "en" : "fr";
-    const f = d.querySelector("form"), q = (x) => d.querySelector(x), err = q(".error");
+    const f = d.querySelector("form"), q = (x) => d.querySelector(x), err = q(".error"); lettres(d);
     q("#lg-moi").onclick = () => { const h = document.createElement("strong"); h.textContent = m.n; h.style.fontSize = "1.15rem"; q("#lg-moi").replaceWith(h); q("#lg-code").hidden = false; q("#lg-go").hidden = false; q("#lg-p").focus(); };
     // Changer de langue garde le code en cours de saisie
     choixLangue(d, () => accueil(m, q("#lg-moi") ? undefined : q("#lg-p").value));
@@ -185,12 +188,12 @@
     document.getElementById("login")?.remove(); const d = document.createElement("div"); d.className = "lock"; d.id = "login";
     d.innerHTML = `<form class="code-box login"><img src="${esc(window.RMBB_LOGO || "")}" alt="Logo du club" width="130" height="130"><h2>${titre()}</h2>
       <div class="field"><label for="lg-n">${L("Identifiant", "User name")}</label><input id="lg-n" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${L("ex. : dmarie", "e.g. dmarie")}"><div class="sub" style="margin:4px 0 0">${L("Première lettre du nom, puis prénom. Marie Dupont : dmarie", "First letter of your last name, then your first name. Marie Dupont: dmarie")}</div></div>
-      <div class="field"><label for="lg-p">${L("Code", "Code")}</label><input id="lg-p" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="lg-p">${L("Code", "Code")}</label><input id="lg-p" type="password" inputmode="numeric" autocomplete="current-password">${ancien()}</div>
       <div class="error" ${msg ? "" : "hidden"} role="alert">${esc(msg || "")}</div><button class="btn primary">${L("Entrer", "Sign in")}</button>
       <div class="sub" style="margin:0">${L("Code oublié ? Demande-en un nouveau à ton coach.", "Forgot your code? Ask your coach for a new one.")}</div>
       <button type="button" class="btn" id="lg-ret" style="width:100%;justify-content:center">${L("← Accueil", "← Home")}</button>${langues()}</form>`;
     document.body.appendChild(d); document.documentElement.lang = EN ? "en" : "fr";
-    choixLangue(d, () => login());
+    choixLangue(d, () => login()); lettres(d);
     d.querySelector("#lg-ret").onclick = () => portail();
     const f = d.querySelector("form"), err = d.querySelector(".error");
     f.onsubmit = async (e) => {
