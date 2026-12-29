@@ -8574,9 +8574,9 @@ const b = e.target.querySelector("[type=submit]"); b.disabled = true;
     ]);
     return casesPage(k, "L'organisation et les papiers", [
       ["À faire", [caseT(ok_("tasks"), 'data-go="tasks"', "☑️", "Tâches", "Reçues et données", mesTaches()), caseT(ok_("infos"), "data-infos", "📌", "Informations", "Messages importants")]],
-      ["Contacts", [caseT(ok_("contacts"), 'data-go="contacts"', "☎️", "Contacts staff", "Par pôle"), caseT(ok_("tels"), 'data-go="jcontacts"', "📱", "Contacts joueuses", nJ ? `${nJ} sans numéro` : "Téléphones et e-mails")]],
       ["Les joueuses", [caseT(ok_("docs"), "data-docs", "📁", "Documents", nD ? `${nD} dossier${nD > 1 ? "s" : ""} incomplet${nD > 1 ? "s" : ""}` : "Pièces reçues, demandées", nD), caseT(ok_("rdv"), 'data-stu="rdv"', "🩺", "Rendez-vous", "Kiné et docteur", nR), caseT(ok_("contacts"), "data-sbd", "🎂", "Anniversaires", "Ceux du staff")]],
       ["Les matchs", [caseT(ok_("convoc"), 'data-stu="convoc"', "📨", "Convocations", !m ? "Aucun match à venir" : `<span>${esc(m.opp || "?")}</span> : <span>${cvRows(m).length ? "envoyée" : "à envoyer"}</span>`, aEnv ? 1 : 0), caseT(ok_("planning"), 'data-stu="route"', "🚌", "Déplacements", ext ? `<span>Prochain</span> : ${esc(ext.opp || "?")}` : "Feuille de route"), caseT(ok_("places") && RUBRIQUES.admin.some(([v]) => v === "places"), 'data-go="places"', "🎟️", "Places", "Famille et grand public")]],
+      ["Contacts", [caseT(ok_("contacts"), 'data-go="contacts"', "☎️", "Contacts staff", "Par pôle"), caseT(ok_("tels"), 'data-go="jcontacts"', "📱", "Contacts joueuses", nJ ? `${nJ} sans numéro` : "Téléphones et e-mails")]],
     ]);
   }
   // Contacts des joueuses : réservé au staff qui a accès à leurs coordonnées
