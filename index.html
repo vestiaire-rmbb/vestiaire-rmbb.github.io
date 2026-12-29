@@ -9003,7 +9003,7 @@ const b = e.target.querySelector("[type=submit]"); b.disabled = true;
     if (!state.plTab) state.plTab = ongDebut(true) in { accueil: 1, planning: 1, plan: 1, contact: 1, docs: 1 } ? ongDebut(true) : "accueil";
     const data = state.role === "staff" ? buildShare() : state.share.find((x) => x.id === "main") || { teams: [], slots: [] };
     if (state.role === "joueuse") { const k = { plan: "projet", scout: "plans", contact: "contacts", docs: "docs" }[state.plTab]; if (k && !peut(k)) state.plTab = k === "projet" && peut("plans") ? "scout" : "planning"; }
-    const head = state.role === "staff" ? `<div class="banner">Aperçu : voici exactement ce que voient les joueuses. Elles n'ont accès ni aux séances détaillées, ni aux présences, ni aux bilans.${state.shareErr ? "<br><b>La dernière mise à jour n'a pas été envoyée. Vérifie ta connexion puis rouvre la page.</b>" : ""}</div>` : "";
+    const head = state.role === "staff" && state.shareErr ? `<div class="banner"><b>La dernière mise à jour n'a pas été envoyée. Vérifie ta connexion puis rouvre la page.</b></div>` : "";
     if (state.role === "joueuse" && !state.open) return state.checking ? `<div class="empty">Chargement…</div>` : `<div class="empty" style="margin-top:8px"><strong>Le planning n'est pas encore disponible</strong>Reviens un peu plus tard.</div>`;
     if (!data.teams.some((t) => t.players.length)) return head + `<div class="empty" style="margin-top:8px"><strong>Le planning n'est pas encore disponible</strong>Reviens un peu plus tard.</div>`;
     const team = state.me && data.teams.find((t) => t.id === state.me.tm && t.players.includes(state.me.n));
