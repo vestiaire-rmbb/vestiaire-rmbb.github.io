@@ -103,6 +103,10 @@
   R.droitsDefauts = async () => { const { data, error } = await sb.rpc("droits_defauts"); if (error) throw error; return data || {}; };
   // L'administrateur a changé mes accès : la page se recharge dès qu'aucune fenêtre n'est ouverte
   const droitsSuivis = () => { const voir = async () => { if (document.hidden || document.getElementById("sheet")) return; const { data } = await sb.from("profils").select("no").eq("uid", R.me.uid).maybeSingle(); if (data && [...(data.no || [])].sort().join() !== [...(R.me.no || [])].sort().join() && !document.getElementById("sheet")) location.reload(); }; document.addEventListener("visibilitychange", () => voir().catch(() => {})); setInterval(() => voir().catch(() => {}), 90000); };
+  // Barre d'onglets : réglage personnel gardé avec le compte de la personne, retenu aussi sur l'appareil pour s'afficher tout de suite
+  const ongletsIci = (v) => { try { if (v !== undefined) localStorage.setItem("carnet:onglets", JSON.stringify({ uid: R.me.uid, v })); else { const x = JSON.parse(localStorage.getItem("carnet:onglets") || "null"); if (x && x.uid === R.me.uid) return x; } } catch {} return null; };
+  R.garderOnglets = async (v) => { check(await sb.auth.updateUser({ data: { onglets: v } })); R.onglets = v; ongletsIci(v); };
+  const ongletsSuivis = async () => { const avant = R.onglets, { data } = await sb.auth.getUser(); if (!data || !data.user || R.onglets !== avant) return; const v = (data.user.user_metadata || {}).onglets || null; if (JSON.stringify(v) !== JSON.stringify(R.onglets || null)) { R.onglets = v; ongletsIci(v); if (R.ongletsVus) R.ongletsVus(); } };
   R.acces = async (body) => { const { data, error } = await sb.functions.invoke("acces", { body }); if (error) { let m = ""; try { m = (await error.context.json()).error; } catch {} throw { msg: m || "l'opération a échoué, réessaie" }; } return data; };
   // Le code est vérifié par la fonction « entree », qui compte les essais et rend une connexion
   async function entree(body) {
@@ -326,8 +330,8 @@
     if (error) return portail(L("Connexion impossible. Vérifie ton réseau.", "Unable to connect. Check your network."));
     if (!p) { await sb.auth.signOut({ scope: "local" }); return portail(L("Ce compte n'a pas encore d'accès au Vestiaire.", "This account has no access yet.")); }
     if (p.adm) { const x = { uid: p.uid, n: p.n, login: u.email }; moi(x); if (ouvert() !== u.id) return portail(); }
-    R.me = p; R.espace = esp; document.getElementById("login")?.remove(); live(); R.notif.rappeler().catch(() => {});
-    const a = document.createElement("script"); a.textContent = document.getElementById("app").textContent; document.body.appendChild(a); if (!p.adm) droitsSuivis(); if (p.adm || !(p.no || []).includes("msg")) try { messagerie(); } catch {}
+    R.me = p; R.espace = esp; R.onglets = (ongletsIci() || { v: (u.user_metadata || {}).onglets || null }).v; document.getElementById("login")?.remove(); live(); R.notif.rappeler().catch(() => {});
+    const a = document.createElement("script"); a.textContent = document.getElementById("app").textContent; document.body.appendChild(a); ongletsSuivis().catch(() => {}); if (!p.adm) droitsSuivis(); if (p.adm || !(p.no || []).includes("msg")) try { messagerie(); } catch {}
   }
   start();
 })();
