@@ -107,6 +107,13 @@
   const ongletsIci = (v) => { try { if (v !== undefined) localStorage.setItem("carnet:onglets", JSON.stringify({ uid: R.me.uid, v })); else { const x = JSON.parse(localStorage.getItem("carnet:onglets") || "null"); if (x && x.uid === R.me.uid) return x; } } catch {} return null; };
   R.garderOnglets = async (v) => { check(await sb.auth.updateUser({ data: { onglets: v } })); R.onglets = v; ongletsIci(v); };
   const ongletsSuivis = async () => { const avant = R.onglets, { data } = await sb.auth.getUser(); if (!data || !data.user || R.onglets !== avant) return; const v = (data.user.user_metadata || {}).onglets || null; if (JSON.stringify(v) !== JSON.stringify(R.onglets || null)) { R.onglets = v; ongletsIci(v); if (R.ongletsVus) R.ongletsVus(); } };
+  // Efface une personne (administrateur, accès déjà supprimé) ; rend le nombre de fichiers qui n'ont pas pu être effacés
+  R.effacer = async (role, tm, n) => {
+    const { data, error } = await sb.rpc("personne_effacer", { p_role: role, p_tm: tm || "", p_n: n }); if (error) throw error;
+    const by = {}; let bad = 0; for (const id of (data && data.fichiers) || []) { const [b, p] = cut(id); (by[b] = by[b] || []).push(p); }
+    for (const b in by) { let e = null; try { ({ error: e } = await sb.storage.from(b).remove(by[b])); } catch (x) { e = x; } if (e) bad += by[b].length; }
+    for (const c of subs.keys()) refresh(c, 0); return bad;
+  };
   R.acces = async (body) => { const { data, error } = await sb.functions.invoke("acces", { body }); if (error) { let m = ""; try { m = (await error.context.json()).error; } catch {} throw { msg: m || "l'opération a échoué, réessaie" }; } return data; };
   // Le code est vérifié par la fonction « entree », qui compte les essais et rend une connexion
   async function entree(body) {
